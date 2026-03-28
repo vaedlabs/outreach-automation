@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outreach Generator — vaedlabs</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f0f;
+      --surface: #161616;
+      --surface2: #1c1c1c;
+      --border: #252525;
+      --border2: #303030;
+      --text: #e4e4e0;
+      --muted: #777;
+      --hint: #444;
+      --accent: #c8f566;
+      --accent-dim: #8fbd3a;
+      --mono: "DM Mono", monospace;
+      --sans: "DM Sans", sans-serif;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-weight: 300;
+      min-height: 100vh;
+      padding: 2.25rem 1rem 4rem;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .header { margin-bottom: 1.4rem; }
+    .tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+    h1 { font-size: 24px; font-weight: 400; line-height: 1.3; }
+    h1 em { font-style: normal; color: var(--muted); }
+    .desc { font-size: 13px; color: var(--muted); margin-top: 0.5rem; line-height: 1.65; max-width: 560px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem 1.25rem;
+      margin-bottom: 0.85rem;
+    }
+    .card-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--hint);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.9rem;
+    }
+    .card-label b { color: var(--muted); }
+    .field { margin-bottom: 0.75rem; }
+    .field:last-child { margin-bottom: 0; }
+    label {
+      display: block;
+      font-size: 11.2px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-bottom: 0.35rem;
+      letter-spacing: 0.04em;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-family: var(--sans);
+      font-weight: 300;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, textarea:focus, select:focus { border-color: #4a4a4a; }
+    input::placeholder, textarea::placeholder { color: var(--hint); }
+    textarea { resize: vertical; min-height: 70px; line-height: 1.6; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .trip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .pills { display: flex; gap: 7px; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-family: var(--mono);
+      border: 1px solid var(--border2);
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+    }
+    .pill:hover { border-color: #4a4a4a; color: var(--text); }
+    .pill.on { background: var(--accent); color: #0e0e0e; border-color: var(--accent); font-weight: 500; }
+    .hint { color: var(--hint); font-size: 10px; }
+    .muted { color: var(--muted); }
+    .hidden { display: none !important; }
+    .summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .btn-mini, .copy-btn {
+      padding: 5px 10px;
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+    }
+    .btn-mini:hover, .copy-btn:hover { border-color: #4a4a4a; color: var(--text); }
+    .gen-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent);
+      color: #0d0d0d;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 0.4rem;
+    }
+    .gen-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .loader { display: none; align-items: center; gap: 10px; padding: 0.75rem 0; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+    .loader.on { display: flex; }
+    .dots span { display: inline-block; width: 4px; height: 4px; background: var(--accent); border-radius: 50%; margin-right: 3px; animation: blink 1.2s ease-in-out infinite; }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+    .err { font-family: var(--mono); font-size: 11.5px; color: #f87171; margin-top: 0.5rem; display: none; }
+    .err.on { display: block; }
+    .output { display: none; margin-top: 1rem; }
+    .output.on { display: block; }
+    .out-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 0.75rem;
+    }
+    .out-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .subj-text { font-size: 15px; line-height: 1.4; }
+    .body-text { font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; }
+    .copy-row { display: flex; gap: 8px; margin-top: 1rem; flex-wrap: wrap; }
+    .copy-btn.ok { color: var(--accent); border-color: var(--accent-dim); }
+    .history-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      border: 1px solid var(--border2);
+      border-radius: 7px;
+      padding: 0.5rem 0.6rem;
+      margin-bottom: 0.55rem;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .history-main { flex: 1; min-width: 0; cursor: pointer; padding: 0.1rem 0; }
+    .history-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: flex-start; }
+    .btn-danger { border-color: #5c2b2b; color: #f87171; }
+    .btn-danger:hover { border-color: #f87171; color: #fecaca; }
+    .history-detail {
+      display: none;
+      margin-top: 0.75rem;
+      padding: 1rem 1.1rem;
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      background: var(--surface2);
+    }
+    .history-detail.on { display: block; }
+    .history-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0.75rem; }
+    .history-detail pre {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow: auto;
+      margin-top: 0.4rem;
+      color: var(--muted);
+    }
+    .history-meta { font-size: 10.5px; color: var(--muted); font-family: var(--mono); margin-top: 0.25rem; }
+    .foot { font-family: var(--mono); font-size: 10.5px; color: var(--hint); margin-top: 1.5rem; line-height: 1.7; }
+    @media (max-width: 760px) {
+      .row, .trip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="tag">vaedlabs · outreach</div>
+      <h1>Real use. <em>Clear ask.</em></h1>
+      <p class="desc">Profile is saved once. Outreach context changes each run. Channel + goal shape the output format.</p>
+    </div>
+
+    <div class="card" id="profileSummaryCard">
+      <div class="summary">
+        <span id="profileSummaryText">No profile saved.</span>
+        <button class="btn-mini" id="editProfileBtn" type="button">Edit profile</button>
+      </div>
+    </div>
+
+    <div class="card" id="profileFormCard">
+      <div class="card-label"><b>Your profile</b> <span class="hint">saved locally</span></div>
+      <div class="row">
+        <div class="field"><label>Name *</label><input id="p_name" type="text" placeholder="Vaed" /></div>
+        <div class="field"><label>Role</label><input id="p_role" type="text" placeholder="Software engineer" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Email</label><input id="p_email" type="text" placeholder="hello@vaedlabs.com" /></div>
+        <div class="field"><label>Website</label><input id="p_website" type="text" placeholder="vaedlabs.com" /></div>
+      </div>
+      <div class="field"><label>Platforms</label><input id="p_platform" type="text" placeholder="Instagram, YouTube, vaedlabs.com" /></div>
+      <div class="field"><label>Voice</label><textarea id="p_voice" placeholder="How you naturally write."></textarea></div>
+      <button class="btn-mini" id="saveProfileBtn" type="button">Save profile</button>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><b>Outreach context</b></div>
+      <div class="row">
+        <div class="field"><label>Company *</label><input id="company" type="text" placeholder="Nothing" /></div>
+        <div class="field"><label>Product *</label><input id="product" type="text" placeholder="Nothing Phone 3a Pro" /></div>
+      </div>
+      <div class="field"><label>Use case *</label><textarea id="usecase" placeholder="Specific real-world use case."></textarea></div>
+      <div class="field"><label>Owned product</label><input id="owned" type="text" placeholder="What you already own from this brand." /></div>
+      <div class="field"><label>Why this brand</label><textarea id="whylike" placeholder="Specific reason, no fluff."></textarea></div>
+      <div class="field"><label>Creative hook</label><textarea id="hook" placeholder="Any unique angle for this outreach."></textarea></div>
+      <div class="field"><label>Additional context</label><textarea id="extras" placeholder="Anything else worth including."></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><b>Format + objective</b></div>
+      <div class="trip">
+        <div class="field">
+          <label>Channel</label>
+          <select id="channel">
+            <option value="email">Email</option>
+            <option value="instagram_message">Instagram message</option>
+            <option value="x_post">X post</option>
+            <option value="x_dm">X message</option>
+            <option value="whatsapp_message">WhatsApp message</option>
+            <option value="linkedin_post">LinkedIn post</option>
+            <option value="linkedin_message">LinkedIn message</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Goal</label>
+          <select id="goal">
+            <option value="acquire">Acquire</option>
+            <option value="build_public_proof">Build public proof</option>
+          </select>
+        </div>
+        <div class="field" id="askTypeWrap">
+          <label>Ask type</label>
+          <select id="askType">
+            <option value="product">Product</option>
+            <option value="opportunity">Opportunity</option>
+            <option value="access">Access</option>
+            <option value="intro">Intro</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field hidden" id="askTypeOtherWrap">
+        <label>Ask type (other)</label>
+        <input id="askTypeOther" type="text" placeholder="e.g. advisory collaboration" />
+      </div>
+      <div class="field">
+        <label>Tone</label>
+        <select id="tone">
+          <option value="direct">Direct</option>
+          <option value="warm">Warm</option>
+          <option value="concise">Ultra-short</option>
+          <option value="fan">Fan-led</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Angles</label>
+        <div class="pills" id="angles">
+          <button class="pill" data-angle="homelab" type="button">Home lab builder</button>
+          <button class="pill" data-angle="productivity" type="button">Daily productivity</button>
+          <button class="pill" data-angle="tinkerer" type="button">Hardware tinkerer</button>
+          <button class="pill" data-angle="software" type="button">Software dev workflows</button>
+          <button class="pill" data-angle="longterm" type="button">Long-term use</button>
+          <button class="pill" data-angle="fan" type="button">Existing brand fan</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><b>Recipient + enrichment</b> <span class="hint">optional</span></div>
+      <div class="trip">
+        <div class="field"><label>Recipient name</label><input id="recipient_name" type="text" /></div>
+        <div class="field"><label>Recipient role</label><input id="recipient_role" type="text" /></div>
+        <div class="field">
+          <label>Ask target</label>
+          <select id="ask_target">
+            <option value="">--</option>
+            <option value="pr_team">PR team</option>
+            <option value="partnerships">Partnerships</option>
+            <option value="founder">Founder</option>
+            <option value="hiring">Hiring</option>
+            <option value="community">Community</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="trip">
+        <div class="field"><label>LinkedIn URL</label><input id="linkedin_url" type="text" /></div>
+        <div class="field"><label>X URL or handle</label><input id="x_handle_or_url" type="text" /></div>
+        <div class="field"><label>Instagram URL or handle</label><input id="instagram_handle_or_url" type="text" /></div>
+      </div>
+      <div class="field">
+        <label>Reference links (one per line)</label>
+        <textarea id="reference_links" placeholder="https://..."></textarea>
+      </div>
+      <div class="field">
+        <label>Enrichment mode</label>
+        <select id="enrichment_mode">
+          <option value="off">Off</option>
+          <option value="links_only">Links only</option>
+          <option value="links_plus_search">Links + search</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="gen-btn" id="genBtn" type="button">Generate</button>
+    <div class="err" id="errMsg"></div>
+    <div class="loader" id="loader">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <span>Generating...</span>
+    </div>
+
+    <div class="output" id="output">
+      <div class="out-card" id="subjectCard">
+        <div class="out-label">Subject</div>
+        <div class="subj-text" id="subjText"></div>
+      </div>
+      <div class="out-card">
+        <div class="out-label">Body</div>
+        <div class="body-text" id="bodyText"></div>
+        <div class="copy-row">
+          <button class="copy-btn" id="cpBody" type="button">Copy body</button>
+          <button class="copy-btn" id="cpSubj" type="button">Copy subject</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><b>History</b> <span class="hint">saved locally</span></div>
+      <div class="field"><input id="historySearch" type="text" placeholder="Search company, product, body text..." /></div>
+      <div class="copy-row" style="margin-top:0;margin-bottom:.7rem">
+        <button class="btn-mini" id="clearHistoryBtn" type="button">Clear history</button>
+        <button class="btn-mini" id="exportHistoryBtn" type="button">Export history JSON</button>
+      </div>
+      <div id="historyList"></div>
+      <div id="historyDetail" class="history-detail">
+        <div class="history-detail-head">
+          <div class="card-label" style="margin-bottom:0"><b>Generation detail</b></div>
+          <button class="btn-mini" id="closeHistoryDetail" type="button">Close</button>
+        </div>
+        <div id="historyDetailMeta" class="history-meta"></div>
+        <div id="historyDetailSubjWrap">
+          <div class="out-label">Subject</div>
+          <div class="subj-text" id="historyDetailSubj"></div>
+        </div>
+        <div class="out-label" style="margin-top:0.75rem">Body</div>
+        <div class="body-text" id="historyDetailBody"></div>
+        <div class="copy-row" style="margin-top:0.75rem">
+          <button class="copy-btn" id="historyDetailCpBody" type="button">Copy body</button>
+          <button class="copy-btn" id="historyDetailCpSubj" type="button">Copy subject</button>
+          <button class="btn-mini" id="loadHistoryToOutput" type="button">Load into output</button>
+        </div>
+        <details id="historyInputsDetails" style="margin-top:0.75rem">
+          <summary style="font-family:var(--mono);font-size:11px;color:var(--muted);cursor:pointer">Inputs snapshot</summary>
+          <pre id="historyDetailInputs"></pre>
+        </details>
+      </div>
+    </div>
+
+    <p class="foot">Profile and outreach history are stored in localStorage. Generation runs via backend provider routing.</p>
+  </div>
+
+  <script>
+    const PROFILE_KEY = "vaed_outreach_profile_v1";
+    const HISTORY_KEY = "vaed_outreach_history_v1";
+    const selectedAngles = new Set();
+    let selectedHistoryItem = null;
+
+    const byId = (id) => document.getElementById(id);
+    const val = (id) => (byId(id)?.value || "").trim();
+    const setVal = (id, value) => { if (byId(id)) byId(id).value = value || ""; };
+    const showErr = (msg) => { byId("errMsg").textContent = msg; byId("errMsg").classList.add("on"); };
+    const clearErr = () => byId("errMsg").classList.remove("on");
+
+    function loadProfile() {
+      try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || "null"); }
+      catch { return null; }
+    }
+    function saveProfile(data) {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(data));
+    }
+    function loadHistory() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+    function saveHistory(items) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+    }
+
+    function profileFromForm() {
+      return {
+        name: val("p_name"),
+        role: val("p_role"),
+        email: val("p_email"),
+        website: val("p_website"),
+        platform: val("p_platform"),
+        voice: val("p_voice"),
+        defaultTone: val("tone"),
+        defaultAngles: Array.from(selectedAngles),
+        defaultChannel: val("channel"),
+        defaultGoal: val("goal"),
+        defaultAskType: val("askType")
+      };
+    }
+
+    function applyProfile(profile) {
+      if (!profile) return;
+      setVal("p_name", profile.name);
+      setVal("p_role", profile.role);
+      setVal("p_email", profile.email);
+      setVal("p_website", profile.website);
+      setVal("p_platform", profile.platform);
+      setVal("p_voice", profile.voice);
+      if (profile.defaultTone) setVal("tone", profile.defaultTone);
+      if (profile.defaultChannel) setVal("channel", profile.defaultChannel);
+      if (profile.defaultGoal) setVal("goal", profile.defaultGoal);
+      if (profile.defaultAskType) setVal("askType", profile.defaultAskType);
+      selectedAngles.clear();
+      document.querySelectorAll("[data-angle]").forEach((btn) => {
+        btn.classList.remove("on");
+        if ((profile.defaultAngles || []).includes(btn.dataset.angle)) {
+          btn.classList.add("on");
+          selectedAngles.add(btn.dataset.angle);
+        }
+      });
+    }
+
+    function refreshProfileUI() {
+      const profile = loadProfile();
+      const hasProfile = !!(profile && profile.name);
+      byId("profileFormCard").classList.toggle("hidden", hasProfile);
+      byId("profileSummaryCard").classList.toggle("hidden", !hasProfile);
+      byId("profileSummaryText").textContent = hasProfile
+        ? `${profile.name} · ${profile.website || "no website"} · ${profile.email || "no email"}`
+        : "No profile saved.";
+      if (hasProfile) applyProfile(profile);
+      handleGoalUI();
+    }
+
+    function getRequestPayload() {
+      const profile = loadProfile() || profileFromForm();
+      return {
+        profile: {
+          name: profile.name,
+          role: profile.role,
+          email: profile.email,
+          website: profile.website,
+          platform: profile.platform,
+          voice: profile.voice,
+          defaultTone: val("tone"),
+          defaultAngles: Array.from(selectedAngles)
+        },
+        outreach: {
+          company: val("company"),
+          product: val("product"),
+          usecase: val("usecase"),
+          owned: val("owned"),
+          whylike: val("whylike"),
+          hook: val("hook"),
+          extras: val("extras")
+        },
+        recipient: {
+          recipient_name: val("recipient_name"),
+          recipient_role: val("recipient_role"),
+          ask_target: val("ask_target"),
+          linkedin_url: val("linkedin_url"),
+          x_handle_or_url: val("x_handle_or_url"),
+          instagram_handle_or_url: val("instagram_handle_or_url")
+        },
+        tone: val("tone"),
+        angles: Array.from(selectedAngles),
+        channel: val("channel"),
+        goal: val("goal"),
+        ask_type: val("askType") || null,
+        ask_type_other: val("askType") === "other" ? val("askTypeOther") : null,
+        reference_links: val("reference_links").split("\n").map((s) => s.trim()).filter(Boolean),
+        enrichment_mode: val("enrichment_mode")
+      };
+    }
+
+    function validatePayload(payload) {
+      if (!payload.profile.name) return "Profile name is required.";
+      if (!payload.outreach.company) return "Company is required.";
+      if (!payload.outreach.product) return "Product is required.";
+      if (!payload.outreach.usecase) return "Use case is required.";
+      if (payload.goal === "acquire" && !payload.ask_type) return "Ask type is required.";
+      if (payload.ask_type === "other" && !payload.ask_type_other) return "Fill Ask type (other).";
+      return "";
+    }
+
+    function renderOutput(res) {
+      byId("subjectCard").classList.toggle("hidden", !res.subject);
+      byId("subjText").textContent = res.subject || "";
+      byId("bodyText").textContent = res.body || "";
+      byId("output").classList.add("on");
+    }
+
+    function closeHistoryDetail() {
+      selectedHistoryItem = null;
+      byId("historyDetail").classList.remove("on");
+    }
+
+    function openHistoryDetail(item) {
+      selectedHistoryItem = item;
+      const subj = item.output?.subject || "";
+      byId("historyDetailSubjWrap").classList.toggle("hidden", !subj);
+      byId("historyDetailSubj").textContent = subj || "";
+      byId("historyDetailBody").textContent = item.output?.body || "";
+      byId("historyDetailMeta").textContent = `${item.tone || "?"} · ${item.channel || "?"} · ${item.goal || "?"} · ${item.provider || "?"} · ${new Date(item.createdAt).toLocaleString()}`;
+      try {
+        byId("historyDetailInputs").textContent = JSON.stringify(item.inputsSnapshot || {}, null, 2);
+      } catch {
+        byId("historyDetailInputs").textContent = "";
+      }
+      byId("historyDetail").classList.add("on");
+      byId("historyInputsDetails").open = false;
+    }
+
+    function loadItemToOutput(item) {
+      byId("subjectCard").classList.toggle("hidden", !(item.output?.subject));
+      byId("subjText").textContent = item.output?.subject || "";
+      byId("bodyText").textContent = item.output?.body || "";
+      byId("output").classList.add("on");
+    }
+
+    function deleteHistoryItem(id) {
+      const next = loadHistory().filter((i) => i.id !== id);
+      saveHistory(next);
+      if (selectedHistoryItem && selectedHistoryItem.id === id) closeHistoryDetail();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const q = val("historySearch").toLowerCase();
+      const list = byId("historyList");
+      const all = loadHistory();
+      if (!all.length) {
+        list.innerHTML = '<div class="muted" style="font-size:12px">No history yet.</div>';
+        closeHistoryDetail();
+        return;
+      }
+      const items = all.filter((item) => {
+        const body = (item.output?.body || "").toLowerCase();
+        return (
+          (item.company || "").toLowerCase().includes(q) ||
+          (item.product || "").toLowerCase().includes(q) ||
+          body.includes(q)
+        );
+      });
+      if (!items.length) {
+        list.innerHTML = '<div class="muted" style="font-size:12px">No matches.</div>';
+        return;
+      }
+      list.innerHTML = "";
+      items.slice().reverse().forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "history-row";
+
+        const main = document.createElement("div");
+        main.className = "history-main";
+        main.innerHTML = `
+          <div>${item.company || "?"} · ${item.product || "?"}</div>
+          <div class="history-meta">${item.tone || "?"} · ${item.channel} · ${item.goal} · ${item.provider} · ${new Date(item.createdAt).toLocaleString()}</div>
+        `;
+        main.onclick = () => openHistoryDetail(item);
+
+        const actions = document.createElement("div");
+        actions.className = "history-actions";
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn-mini btn-danger";
+        del.textContent = "Delete";
+        del.onclick = (e) => {
+          e.stopPropagation();
+          deleteHistoryItem(item.id);
+        };
+        actions.appendChild(del);
+
+        row.appendChild(main);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+
+    function pushHistory(payload, response) {
+      const entry = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        createdAt: new Date().toISOString(),
+        company: payload.outreach.company,
+        product: payload.outreach.product,
+        tone: payload.tone,
+        channel: payload.channel,
+        goal: payload.goal,
+        askType: payload.ask_type,
+        angles: payload.angles,
+        inputsSnapshot: payload,
+        enrichmentSnapshot: response.enrichment || {},
+        output: { subject: response.subject, body: response.body },
+        provider: response.provider
+      };
+      const items = loadHistory();
+      items.push(entry);
+      saveHistory(items);
+      renderHistory();
+      openHistoryDetail(entry);
+    }
+
+    function handleGoalUI() {
+      const goal = val("goal");
+      byId("askTypeWrap").classList.toggle("hidden", goal !== "acquire");
+      byId("askTypeOtherWrap").classList.toggle("hidden", val("askType") !== "other");
+    }
+
+    async function generate() {
+      clearErr();
+      const payload = getRequestPayload();
+      const bad = validatePayload(payload);
+      if (bad) return showErr(bad);
+
+      const btn = byId("genBtn");
+      btn.disabled = true;
+      byId("loader").classList.add("on");
+      byId("output").classList.remove("on");
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.detail?.message || data?.detail || "Generation failed.");
+        }
+        renderOutput(data);
+        pushHistory(payload, data);
+      } catch (err) {
+        showErr(err.message || "Generation failed.");
+      } finally {
+        btn.disabled = false;
+        byId("loader").classList.remove("on");
+      }
+    }
+
+    function copyText(sourceId, buttonId, label, done) {
+      navigator.clipboard.writeText(byId(sourceId).textContent || "").then(() => {
+        const btn = byId(buttonId);
+        btn.textContent = done;
+        btn.classList.add("ok");
+        setTimeout(() => { btn.textContent = label; btn.classList.remove("ok"); }, 1400);
+      });
+    }
+
+    document.querySelectorAll("[data-angle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btn.classList.toggle("on");
+        if (btn.classList.contains("on")) selectedAngles.add(btn.dataset.angle);
+        else selectedAngles.delete(btn.dataset.angle);
+      });
+    });
+
+    byId("saveProfileBtn").addEventListener("click", () => {
+      const profile = profileFromForm();
+      if (!profile.name) return showErr("Profile name is required.");
+      saveProfile(profile);
+      clearErr();
+      refreshProfileUI();
+    });
+
+    byId("editProfileBtn").addEventListener("click", () => {
+      byId("profileFormCard").classList.remove("hidden");
+      byId("profileSummaryCard").classList.add("hidden");
+    });
+
+    byId("goal").addEventListener("change", handleGoalUI);
+    byId("askType").addEventListener("change", handleGoalUI);
+    byId("genBtn").addEventListener("click", generate);
+    byId("cpBody").addEventListener("click", () => copyText("bodyText", "cpBody", "Copy body", "Copied!"));
+    byId("cpSubj").addEventListener("click", () => copyText("subjText", "cpSubj", "Copy subject", "Copied!"));
+    byId("historySearch").addEventListener("input", renderHistory);
+    byId("clearHistoryBtn").addEventListener("click", () => {
+      if (!confirm("Delete all history entries?")) return;
+      saveHistory([]);
+      closeHistoryDetail();
+      renderHistory();
+    });
+    byId("closeHistoryDetail").addEventListener("click", closeHistoryDetail);
+    byId("loadHistoryToOutput").addEventListener("click", () => {
+      if (selectedHistoryItem) loadItemToOutput(selectedHistoryItem);
+    });
+    byId("historyDetailCpBody").addEventListener("click", () => {
+      const t = byId("historyDetailBody").textContent || "";
+      navigator.clipboard.writeText(t).then(() => {
+        const b = byId("historyDetailCpBody");
+        const prev = b.textContent;
+        b.textContent = "Copied!";
+        b.classList.add("ok");
+        setTimeout(() => { b.textContent = prev; b.classList.remove("ok"); }, 1400);
+      });
+    });
+    byId("historyDetailCpSubj").addEventListener("click", () => {
+      const t = byId("historyDetailSubj").textContent || "";
+      navigator.clipboard.writeText(t).then(() => {
+        const b = byId("historyDetailCpSubj");
+        const prev = b.textContent;
+        b.textContent = "Copied!";
+        b.classList.add("ok");
+        setTimeout(() => { b.textContent = prev; b.classList.remove("ok"); }, 1400);
+      });
+    });
+    byId("exportHistoryBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(loadHistory(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `outreach-history-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    refreshProfileUI();
+    renderHistory();
+    handleGoalUI();
+  </script>
+</body>
+</html>
