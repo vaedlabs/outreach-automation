@@ -427,3 +427,7 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 @app.get("/")
 async def root() -> FileResponse:
     return FileResponse(WORKSPACE_ROOT / "index.html")
+
+@app.get("/favicon.ico")
+async def favicon() -> FileResponse:
+    return FileResponse(WORKSPACE_ROOT / "favicon.png")
